@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ねこ宅配・配列パニック 〜ダンボール箱と添字の魔法〜</title>
   <link rel="stylesheet" href="./lego-base.css">
+  <link rel="stylesheet" href="./lego-pixel-world.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="./lego-suite.css">
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;900&family=Fira+Code:wght@500&display=swap" rel="stylesheet">
@@ -19,38 +20,116 @@
 
   <!-- Title Screen -->
   <div id="screen-title" class="screen active">
-    <div class="title-container">
+    <div class="title-container lpw-title-wide">
       <div class="cyber-scanlines"></div>
-      <h1 class="game-title">📦 ねこ宅配・配列パニック</h1>
-      <p class="subtitle">〜ダンボール箱と添字の魔法〜</p>
-      <img src="cat_delivery.png" class="title-img float-anim" alt="宅配ねこ">
-      <p class="title-desc">
-        自分をエリート宅配業者だと思い込んでいるトラ猫。<br>
-        「配列」という名のダンボール箱に荷物を詰め込んだり探したりする業務を任されたが…<br>
-        添字を間違えるとバグモンスターが現れて大パニックに！？
-      </p>
-      <div class="difficulty-select">
-        <button class="btn btn-diff easy" onclick="startGame('easy')">🔰 初級（基本と合計）</button>
-        <button class="btn btn-diff normal" onclick="startGame('normal')">🌟 中級（最大値と交換）</button>
-        <button class="btn btn-diff hard" onclick="startGame('hard')">🔥 上級（探索と2次元配列）</button>
-        <button class="btn btn-diff ex" onclick="startGame('ex')">🏆 EX級（実践的プログラム）</button>
+      <div class="neko-top-bar">
+        <div>
+          <h1 class="game-title" style="margin-bottom:2px;">📦 ねこ宅配・配列パニック</h1>
+          <p class="subtitle" style="margin-bottom:0;">〜ダンボール箱と添字の魔法 // 16-bit 宅配アイランド〜</p>
+        </div>
+        <div class="neko-top-actions">
+          <button class="lpw-mini-btn" onclick="showScreen('screen-achievements')">🏆 実績・称号</button>
+          <button class="lpw-mini-btn" onclick="showScreen('screen-glossary')">📖 アルゴリズム図鑑</button>
+          <button type="button" id="btn-suite-mock" class="lpw-mini-btn">📋 共通テスト演習</button>
+          <button type="button" id="btn-suite-hub" class="lpw-mini-btn">🔥 特訓＆推し</button>
+        </div>
       </div>
-      <div style="margin-top: 15px; display:flex; gap:10px; justify-content:center;">
-        <button class="btn btn-diff" style="border-color:#ffd700; color:#ffd700; flex:1;" onclick="showScreen('screen-achievements')">🏆 実績・称号</button>
-        <button class="btn btn-diff" style="border-color:#00ffcc; color:#00ffcc; flex:1;" onclick="showScreen('screen-glossary')">📖 アルゴリズム図鑑</button>
+
+      <!-- 上部ワールドタブ -->
+      <div class="lpw-world-tabs" id="neko-world-tabs">
+        <button type="button" class="lpw-wtab active" data-diff="easy" onclick="selectNekoCourse('easy')">
+          <span>🔰 W1 初級(添字・合計)</span><span class="lpw-wtab-badge">基本</span>
+        </button>
+        <button type="button" class="lpw-wtab" data-diff="normal" onclick="selectNekoCourse('normal')">
+          <span>🌟 W2 中級(最大値・交換)</span><span class="lpw-wtab-badge">標準</span>
+        </button>
+        <button type="button" class="lpw-wtab" data-diff="hard" onclick="selectNekoCourse('hard')">
+          <span>🔥 W3 上級(探索・2次元)</span><span class="lpw-wtab-badge">発展</span>
+        </button>
+        <button type="button" class="lpw-wtab" data-diff="ex" onclick="selectNekoCourse('ex')">
+          <span>🏆 W4 EX級(実践トレース)</span><span class="lpw-wtab-badge">共通テスト</span>
+        </button>
       </div>
-      <div style="margin-top: 10px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-        <button type="button" id="btn-suite-mock" class="btn btn-diff" style="border-color:#38bdf8; color:#38bdf8; flex:1;">📋 共通テスト演習</button>
-        <button type="button" id="btn-suite-hub" class="btn btn-diff" style="border-color:#f472b6; color:#f472b6; flex:1;">🔥 特訓＆推し</button>
+
+      <div class="lpw-shell is-balanced" style="text-align:left; position:relative; z-index:2;">
+        <!-- 左カラム：SFC金鋲額縁 16-bit ねこ宅配アイランドCanvas ＋ 下部SFC HUD -->
+        <div class="lpw-map-stage">
+          <div class="lpw-canvas-wrap">
+            <canvas id="neko-world-canvas" class="lpw-canvas" width="668" height="388" aria-label="16-bit ねこ宅配アイランドマップ"></canvas>
+          </div>
+          <div class="lpw-bottom-hud">
+            <div class="lpw-hud-main">
+              <div class="lpw-hud-world">
+                <span class="lpw-hud-wname" id="neko-hud-wname">DELIVERY ROUTE 1 // 初級</span>
+                <span class="lpw-hud-star" id="neko-hud-ach">🏆 実績 0 / 4 解除</span>
+              </div>
+              <div class="lpw-hud-meter">
+                <span class="lpw-hud-diamonds" id="neko-hud-diff">◆◇◇◇ ROUTE 1</span>
+                <span class="lpw-hud-score" id="neko-hud-subtag">ARRAY [0..n-1]</span>
+              </div>
+              <div class="lpw-hud-right-meta">
+                <span class="lpw-hud-coin" id="neko-hud-best">BEST 0000pt</span>
+                <span class="lpw-hud-sub">時給1,100円配送</span>
+              </div>
+            </div>
+            <div class="lpw-hud-slots">
+              <div class="lpw-hud-slot" id="neko-slot-1"><span>📦</span><small>添字</small></div>
+              <div class="lpw-hud-slot" id="neko-slot-2"><span>🔄</span><small>交換</small></div>
+              <div class="lpw-hud-slot" id="neko-slot-3"><span>🗺️</span><small>2次元</small></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右カラム：SFC濃紺×二重金枠 QUEST出撃・メッセージ・相棒 -->
+        <aside class="lpw-side-col">
+          <div class="lpw-sfc-card">
+            <div class="lpw-quest-head">
+              <span class="lpw-quest-label" id="neko-q-head">📦 DELIVERY QUEST 1</span>
+              <span class="lpw-reward-pill" id="neko-q-reward">🪙 配達完了＆合言葉</span>
+            </div>
+            <div class="lpw-quest-hero">
+              <div class="lpw-quest-icon-box">
+                <img src="cat_delivery.png" alt="宅配ねこ" style="width:100%;height:100%;object-fit:cover;">
+              </div>
+              <div class="lpw-quest-info">
+                <span class="lpw-quest-tag" id="neko-q-tag">基本と合計</span>
+                <div class="lpw-quest-title" id="neko-q-title">初級：配列添字の基本</div>
+                <div class="lpw-quest-sub">担当：エリート思い込みトラ猫</div>
+              </div>
+            </div>
+            <div class="lpw-quest-point" id="neko-q-desc">
+              ダンボール箱 [0]〜[n-1] に荷物を詰めて、合計計算とループ処理の基本をマスターするニャ！
+            </div>
+            <button type="button" class="lpw-launch-btn is-pulse" onclick="launchSelectedNekoCourse()">🚀 この配送ルートへ出撃！</button>
+          </div>
+
+          <div class="lpw-msg-card">
+            <div class="lpw-msg-head">💬 つみべん冒険メッセージ</div>
+            <div class="lpw-msg-body" id="neko-partner-msg">添字 0 始まりを忘れるとバグモンスターが降ってくるニャ…気をつけるニャ！</div>
+          </div>
+
+          <div class="lpw-partner-card">
+            <div class="lpw-partner-lcd" title="クリックでなでる">
+              <canvas id="neko-partner-cv" width="38" height="38"></canvas>
+            </div>
+            <div class="lpw-partner-meta">
+              <div class="lpw-partner-name">🐱 相棒：宅配ねこ＆拒否柴</div>
+              <div class="lpw-partner-sub" id="neko-partner-sub">Lv.1 ♥ 0</div>
+            </div>
+            <button type="button" class="lpw-pet-btn" id="neko-partner-pet">♥ なでる</button>
+          </div>
+        </aside>
       </div>
-      <div style="margin-top: 15px; border: 1px solid #333; padding:12px; border-radius:8px; text-align:center; background: rgba(0,0,0,0.3);">
-        <div style="margin-bottom:6px; color:var(--primary); font-size:0.95rem; font-weight:bold;">📺 自動仕分け工場（バブルソート見学）</div>
-        <div style="margin-bottom:8px; color:#aaa; font-size:0.8rem;">好きな数値をカンマ区切りで入力（空欄ならランダム）</div>
-        <input type="text" id="custom-array-input" placeholder="例: 9,3,5,3,2,8" style="padding:8px 12px; width:75%; background:#111; border:1px solid #00ffcc; color:#fff; font-family:var(--font-cyber); border-radius:5px; text-align:center; font-size:1rem;">
-        <br>
-        <button class="btn" style="padding:8px 20px; background:var(--primary); color:#000; font-weight:bold; border:none; border-radius:5px; margin-top:10px; cursor:pointer; box-shadow:0 0 10px rgba(0,255,204,0.3);" onclick="startVisualizer()">見学スタート ▶</button>
+
+      <!-- 自動仕分け工場（バブルソート見学） -->
+      <div class="neko-factory-box">
+        <div class="neko-factory-row">
+          <span style="color:var(--primary); font-weight:900;">📺 自動仕分け工場（バブルソート見学）：</span>
+          <input type="text" id="custom-array-input" placeholder="例: 9,3,5,3,2,8（空欄でランダム）" style="padding:7px 10px; flex:1; min-width:170px; background:#091124; border:1px solid #22D3EE; color:#fff; font-family:var(--font-cyber); border-radius:7px; text-align:center; font-size:0.9rem;">
+          <button class="lpw-mini-btn" style="background:linear-gradient(135deg,#00ffcc,#38bdf8); color:#04101d; border-color:#22d3ee;" onclick="startVisualizer()">見学スタート ▶</button>
+        </div>
       </div>
-      <div style="font-size:0.8rem; color:#888; margin-top:15px; text-align:center;">BGM：魔王魂</div>
+      <div style="font-size:0.78rem; color:#94a3b8; margin-top:8px; text-align:center;">BGM：魔王魂</div>
     </div>
   </div>
 
@@ -75,8 +154,11 @@
     </div>
 
     <div class="game-area">
-      <!-- 視覚化エリア（ダンボール箱） -->
+      <!-- 視覚化エリア（16-bit添字ストリート＋ダンボール箱） -->
       <div class="visual-panel">
+        <div class="lpw-canvas-wrap" style="max-width:680px; width:100%; margin:4px auto 4px;">
+          <canvas id="neko-street-canvas" class="lpw-canvas" width="528" height="150" aria-label="16-bit 添字ストリート配達マップ"></canvas>
+        </div>
         <div class="visual-arena" id="visual-arena">
           <!-- JSでダンボール箱が並ぶ -->
         </div>
@@ -136,8 +218,11 @@
         <!-- JSでスコア・正答率が挿入される -->
       </div>
 
-      <div id="password-section" class="password-section" style="display:none;">
-        <div class="password-label">🎓 Google Classroomの解答に以下の「あいことば」を入力してください。</div>
+      <div id="password-section" class="password-section lpw-sfc-clear-box" style="display:none;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <span class="lpw-hanko-seal" aria-hidden="true">配達<br>皆伝</span>
+          <div class="password-label" style="margin:0;">🎓 Google Classroomの解答に以下の「あいことば」を入力してください。</div>
+        </div>
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; align-items:center; margin-top:10px;">
           <div class="password-text" id="password-text" style="margin-top:0; flex-grow:1;"></div>
           <button class="btn-copy" id="copy-pw-btn" onclick="copyPassword()">📋 コピー</button>
@@ -222,6 +307,7 @@
 
   <script src="./lego-audio.js"></script>
   <script src="./lego-ui.js"></script>
+  <script src="./lego-pixel-world.js"></script>
   <script src="questions.js"></script>
   <script src="main.js"></script>
   <script src="./lego-suite.js"></script>

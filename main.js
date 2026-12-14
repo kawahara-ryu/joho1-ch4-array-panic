@@ -93,6 +93,10 @@ let combo = 0;
 let selectedDragItem = null;
 let isVisualizerMode = false;
 let visualizerTimer = null;
+let selectedNekoDiff = 'easy';
+let nekoWorldMap = null;
+let nekoStreetMap = null;
+let nekoPartner = null;
 
 const DIFFICULTY_CONFIG = {
   easy: { hp: 3, label: '初級' },
@@ -245,6 +249,8 @@ function loadQuestion() {
     box.id = `visual-box-${idx}`;
     visualArena.appendChild(box);
   });
+
+  updateNekoStreetVisual(q.visualData, [0], [], `📦 添字配達ストリート：${q.title}`);
 
   // Code Display
   const codeDisplay = document.getElementById('code-display');
@@ -653,6 +659,12 @@ function renderTraceTable() {
   if (stepData.action) {
     document.getElementById('cat-speech').textContent = stepData.action;
   }
+  updateNekoStreetVisual(
+    currentBoxes,
+    stepData.activeIndices || (stepData.activeIdx >= 0 ? [stepData.activeIdx] : []),
+    stepData.sortedIndices || [],
+    `📦 トレース中：Step ${currentTraceStep + 1} / ${traceData.traceSteps.length}`
+  );
 
   if (stepData.swap && (!window._lastPlayedSwapStep || window._lastPlayedSwapStep !== currentTraceStep)) {
     playSwap();
@@ -900,6 +912,7 @@ function startVisualizer() {
     box.id = `visual-box-${idx}`;
     visualArena.appendChild(box);
   });
+  updateNekoStreetVisual(bubbleQuestion.visualData, [0, 1], [], '📺 自動仕分け工場：バブルソート');
 
   // Setup Code Display
   const codeDisplay = document.getElementById('code-display');
@@ -970,6 +983,7 @@ function showResult() {
 
   const pwSection = document.getElementById('password-section');
   if (hp > 0) {
+    saveNekoWorldProgress(currentDifficulty, score);
     pwSection.style.display = 'block';
     let pw = '';
     if (currentDifficulty === 'easy') pw = 'Data[i]に「ちゅ〜る」を代入しては即座に自分で食べてしまう初級猫';
@@ -1072,9 +1086,226 @@ function renderAchievements() {
   });
 }
 
+// === 16-bit ねこ宅配アイランド ＆ 添字ストリートマップ ===
+const NEKO_COURSES = {
+  easy: {
+    num: 1, col: 3, row: 7,
+    wname: 'DELIVERY ROUTE 1 // 初級', tag: '基本と合計',
+    title: '初級：配列添字の基本と合計', diff: '◆◇◇◇ ROUTE 1', subtag: 'ARRAY [0..n-1]',
+    desc: 'ダンボール箱 [0]〜[n-1] に荷物を詰めて、配列参照とループ合計の基本をマスターするニャ！',
+    msg: '配列の番号（添字）は 0 からスタート！[n] に突っ込むとエラーになるニャ！'
+  },
+  normal: {
+    num: 2, col: 7, row: 5,
+    wname: 'DELIVERY ROUTE 2 // 中級', tag: '最大値と交換',
+    title: '中級：最大値更新と変数スワップ', diff: '◆◆◇◇ ROUTE 2', subtag: 'MAX / SWAP(temp)',
+    desc: '最大値の比較更新や一時変数 temp を使った箱の入れ替え配達に挑戦するニャ！',
+    msg: '値を入れ替えるときは一時変数 temp に逃がすのが宅配プロの鉄則ニャ！'
+  },
+  hard: {
+    num: 3, col: 11, row: 3,
+    wname: 'DELIVERY ROUTE 3 // 上級', tag: '探索と2次元配列',
+    title: '上級：探索ループと2次元棚番地', diff: '◆◆◆◇ ROUTE 3', subtag: 'SEARCH / 2D[row][col]',
+    desc: '縦×横の2次元配列 Tana[i][j] と線形探索を攻略！行と列を逆にするなニャ！',
+    msg: '2次元配列は「行(縦)が先・列(横)が後」！Tana[行][列] で覚えるニャ！'
+  },
+  ex: {
+    num: 4, col: 13, row: 6,
+    wname: 'DELIVERY ROUTE 4 // EX級', tag: '実践プログラム',
+    title: 'EX級：共通テスト実践トレース', diff: '◆◆◆◆ MASTER', subtag: 'DNCL EX CHALLENGE',
+    desc: '二分探索・バブルソート・複合条件ループまで一気に完走するエリート便ニャ！',
+    msg: 'いよいよエリート便EX！トレース表を意識して一歩ずつ変数を追うニャ！'
+  }
+};
+
+function loadNekoWorldProgress() {
+  try {
+    const raw = localStorage.getItem('joho1_neko_world_v1');
+    return raw ? JSON.parse(raw) : { cleared: {}, best: 0 };
+  } catch (_) {
+    return { cleared: {}, best: 0 };
+  }
+}
+
+function saveNekoWorldProgress(diffKey, runScore) {
+  const st = loadNekoWorldProgress();
+  if (diffKey) st.cleared[diffKey] = true;
+  if (Number(runScore) > Number(st.best || 0)) st.best = Number(runScore);
+  try { localStorage.setItem('joho1_neko_world_v1', JSON.stringify(st)); } catch (_) {}
+  syncNekoTitleWorld();
+}
+
+function selectNekoCourse(diffKey) {
+  playClick();
+  selectedNekoDiff = NEKO_COURSES[diffKey] ? diffKey : 'easy';
+  syncNekoTitleWorld();
+}
+
+function launchSelectedNekoCourse() {
+  startGame(selectedNekoDiff);
+}
+
+function syncNekoTitleWorld() {
+  const meta = NEKO_COURSES[selectedNekoDiff] || NEKO_COURSES.easy;
+  const prog = loadNekoWorldProgress();
+
+  document.querySelectorAll('#neko-world-tabs .lpw-wtab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.diff === selectedNekoDiff);
+  });
+
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt('neko-hud-wname', meta.wname);
+  setTxt('neko-hud-ach', `🏆 実績 ${unlockedAchievements.length} / ${ACHIEVEMENTS.length} 解除`);
+  setTxt('neko-hud-diff', meta.diff);
+  setTxt('neko-hud-subtag', meta.subtag);
+  setTxt('neko-hud-best', `BEST ${String(prog.best || 0).padStart(4, '0')}pt`);
+  setTxt('neko-q-head', `📦 DELIVERY QUEST ${meta.num}`);
+  setTxt('neko-q-tag', meta.tag);
+  setTxt('neko-q-title', meta.title);
+  setTxt('neko-q-desc', meta.desc);
+  if (nekoPartner) nekoPartner.setSpeech(meta.msg);
+
+  const toggleLit = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle('lit', on); };
+  toggleLit('neko-slot-1', Boolean(prog.cleared.easy));
+  toggleLit('neko-slot-2', Boolean(prog.cleared.normal));
+  toggleLit('neko-slot-3', Boolean(prog.cleared.hard || prog.cleared.ex));
+
+  if (!nekoWorldMap) return;
+  const order = ['easy', 'normal', 'hard', 'ex'];
+  const nodes = order.map(k => {
+    const c = NEKO_COURSES[k];
+    let status = 'open';
+    if (prog.cleared[k]) status = 'clear';
+    else if (k === selectedNekoDiff) status = 'next';
+    return { id: k, num: c.num, col: c.col, row: c.row, status, selected: k === selectedNekoDiff, label: c.tag };
+  });
+  nekoWorldMap.setConfig({
+    nodes,
+    preserveActors: true,
+    bannerText: `${meta.wname} — 配送拠点をクリックして選択`
+  });
+  nekoWorldMap.setActorTarget('catHero', meta.col, meta.row - 1);
+  nekoWorldMap.setActorTarget('truckHero', Math.max(1, meta.col - 1), meta.row);
+}
+
+function updateNekoStreetVisual(values = [], activeIndices = [], sortedIndices = [], banner = '') {
+  if (!nekoStreetMap) return;
+  const arr = (values || []).slice(0, 8);
+  const n = Math.max(1, arr.length);
+  const spanCols = arr.length <= 6 ? 2 : 1;
+  const totalCols = Math.max(10, arr.length * spanCols + 2);
+  const startCol = Math.max(1, Math.floor((totalCols - arr.length * spanCols) / 2));
+
+  const cells = arr.map((val, idx) => {
+    const isAct = activeIndices.includes(idx);
+    const isSort = sortedIndices.includes(idx);
+    return {
+      col: startCol + idx * spanCols,
+      row: 2,
+      colSpan: spanCols,
+      rowSpan: 2,
+      scale: spanCols === 2 ? 3 : 2,
+      sprite: isSort ? 'chest_gold' : (isAct ? 'packet' : 'house'),
+      badge: `[${idx}]`,
+      label: String(val),
+      highlight: isAct,
+      borderColor: isAct ? '#FACC15' : (isSort ? '#22C55E' : 'rgba(56, 189, 248, 0.45)'),
+      bgTint: isAct ? 'rgba(250, 204, 21, 0.22)' : 'rgba(15, 23, 42, 0.24)'
+    };
+  });
+
+  const targetIdx = activeIndices.length ? activeIndices[0] : 0;
+  const actorCol = Math.min(totalCols - 2, startCol + Math.max(0, targetIdx) * spanCols);
+  nekoStreetMap.setConfig({
+    cols: totalCols,
+    rows: 4,
+    tile: 40,
+    frame: 12,
+    grid: Array.from({ length: 4 }, (_, r) => (r === 2 ? '-'.repeat(totalCols) : '.'.repeat(totalCols))),
+    cells,
+    actors: [
+      { id: 'stCat', sprite: 'cat', col: actorCol, row: 1, targetCol: actorCol, targetRow: 1, scale: 2, bubble: `[${targetIdx}]` }
+    ],
+    bannerText: ''
+  });
+}
+
+function initNekoWorldUI() {
+  if (!window.LegoPixelWorld) return;
+  const TOWN_GRID = [
+    '~~............~~',
+    '~..+---+---+..-~',
+    '~..|.......|--+~',
+    '~..+--+-+..|...~',
+    '~..|....+--+-+.~',
+    '~.-+--+......|.~',
+    '~.....+--+---+.~',
+    '~..---+--+.....~',
+    '~~............~~'
+  ];
+  const DECOS = [
+    { col: 1, row: 1, sprite: 'house', label: '集配所' },
+    { col: 5, row: 2, sprite: 'shop' },
+    { col: 9, row: 1, sprite: 'kyomuhill' },
+    { col: 13, row: 2, sprite: 'office', label: '中央サーバー' },
+    { col: 2, row: 5, sprite: 'flower' },
+    { col: 10, row: 7, sprite: 'tree' in LegoPixelWorld.SPRITES ? 'tree' : 'pine' }
+  ];
+
+  if (!nekoWorldMap) {
+    nekoWorldMap = LegoPixelWorld.createWorldCanvas('neko-world-canvas', {
+      biome: 'town',
+      cols: 16,
+      rows: 9,
+      tile: 40,
+      frame: 14,
+      grid: TOWN_GRID,
+      decorations: DECOS,
+      actors: [
+        { id: 'catHero', sprite: 'cat', col: 3, row: 6, targetCol: 3, targetRow: 6, scale: 2, bubble: '配達!' },
+        { id: 'truckHero', sprite: 'truck', col: 2, row: 7, targetCol: 2, targetRow: 7, scale: 2 }
+      ],
+      onNodeClick: (node) => {
+        if (node && node.id) selectNekoCourse(node.id);
+      }
+    });
+  }
+
+  if (!nekoStreetMap) {
+    nekoStreetMap = LegoPixelWorld.createWorldCanvas('neko-street-canvas', {
+      biome: 'town',
+      cols: 12,
+      rows: 3,
+      tile: 42,
+      frame: 12,
+      grid: ['............', '------------', '............'],
+      bannerText: '添字配達ストリート [0]..[n-1]'
+    });
+  }
+
+  if (!nekoPartner) {
+    nekoPartner = LegoPixelWorld.bindInlinePartner({
+      canvasId: 'neko-partner-cv',
+      petBtnId: 'neko-partner-pet',
+      msgElId: 'neko-partner-msg',
+      subElId: 'neko-partner-sub',
+      charKey: 'cat',
+      storageKey: 'joho1_neko_partner_hearts',
+      quotes: [
+        '配達中の猫をなでるとか通ニャ！箱の添字ミスらないニャ！',
+        'ちゅ〜る支給はまだかニャ…とりあえずループ回すニャ…',
+        '2次元配列 [行][列] さえ押さえれば上級も余裕ニャ！'
+      ],
+      soundGetter: () => ({ playSuccess: playCorrect, playClick })
+    });
+  }
+
+  syncNekoTitleWorld();
+}
+
 window.onload = () => {
+  initNekoWorldUI();
   if (!localStorage.getItem('neko_story_played')) {
     localStorage.setItem('neko_story_played', 'true');
-    alert("【通信傍受】\\nニャニャ！ねこ宅配便の中央サーバーに謎のバグが侵入したニャ！\\nこのままでは荷物のデータがバラバラになってしまうニャ！\\n新人バイトの君に、配列の「添字」を使ってバグを修正する任務を命ずるニャ！\\n頼んだニャ！📦");
   }
 };

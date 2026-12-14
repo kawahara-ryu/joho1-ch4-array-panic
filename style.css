@@ -2,6 +2,15 @@
    ねこ宅配・配列パニック - Style
    ========================================= */
 
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0; padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  font-variant-ligatures: none !important;
+  font-feature-settings: "liga" 0, "calt" 0 !important;
+}
+
 :root {
   --bg-dark: #0a0a12;
   --bg-panel: #11111a;
@@ -14,13 +23,6 @@
   --text-dim: #888899;
   --font-main: 'M PLUS Rounded 1c', sans-serif;
   --font-cyber: 'Fira Code', monospace;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0; padding: 0;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 body {
@@ -67,15 +69,56 @@ body {
 }
 .title-container {
   margin: auto;
-  padding: 24px 28px;
+  padding: 20px 22px;
   background: var(--bg-panel);
   border: 2px solid var(--primary);
   border-radius: 16px;
   box-shadow: 0 0 30px var(--primary-glow);
   max-width: 620px;
-  width: 95%;
+  width: 96%;
   position: relative;
   overflow: hidden;
+}
+.title-container.lpw-title-wide {
+  max-width: 1180px;
+  background: linear-gradient(180deg, #0D1736 0%, #070C1D 100%);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.neko-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  text-align: left;
+  position: relative;
+  z-index: 2;
+}
+.neko-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.neko-factory-box {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(11, 20, 48, 0.85);
+  border: 1.5px solid rgba(34, 211, 238, 0.4);
+  position: relative;
+  z-index: 2;
+}
+.neko-factory-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .title-container.lpw-title-wide { padding: 14px 10px; }
+  .header-top { flex-wrap: wrap; gap: 6px; }
+  .header-stats { flex-wrap: wrap; gap: 6px; }
 }
 .cyber-scanlines {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0;
@@ -125,7 +168,7 @@ body {
 .btn-diff:hover { background: rgba(255,255,255,0.1); transform: scale(1.02); }
 
 /* === Game Screen === */
-#screen-game { background: #0f1015; overflow: hidden; }
+#screen-game { background: #0f1015; overflow-y: auto; overflow-x: hidden; }
 
 .header {
   padding: 10px 20px; background: #000; border-bottom: 1px solid var(--primary);
@@ -140,13 +183,14 @@ body {
 .hp-bar { height: 100%; background: var(--primary); width: 100%; transition: width 0.3s; }
 
 .game-area {
-  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  flex: 1; display: flex; flex-direction: column; overflow: visible;
 }
 
 /* Visual Panel (Top Half) */
 .visual-panel {
-  flex: 1; min-height: 40%; border-bottom: 2px dashed #333;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  flex: 0 0 auto; min-height: 0; border-bottom: 2px dashed #333;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  padding: 10px 12px 6px;
   position: relative; background: radial-gradient(circle at center, #1a1a24 0%, #0a0a12 100%);
 }
 .visual-arena {
